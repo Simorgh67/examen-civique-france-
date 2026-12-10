@@ -34,7 +34,7 @@ jobs:
           ZIP_FILE="Examen_Civique_France_Projet_Android.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERREUR : fichier ZIP introuvable"
+            echo "ZIP introuvable"
             ls -la
             exit 1
           fi
@@ -44,11 +44,22 @@ jobs:
 
           test -f source/Examen_Civique_France/package.json
 
-      - name: Install project dependencies
+      - name: Configure Capacitor
         working-directory: source/Examen_Civique_France
         run: |
-          npm install
-          npm install -D typescript
+          rm -f capacitor.config.ts
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "fr.examencivique.app",
+            "appName": "Examen Civique France",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Install dependencies
+        working-directory: source/Examen_Civique_France
+        run: npm install
 
       - name: Add Android platform
         working-directory: source/Examen_Civique_France
@@ -56,13 +67,13 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build Android App Bundle
+      - name: Build Android AAB
         working-directory: source/Examen_Civique_France/android
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease
 
-      - name: Upload AAB artifact
+      - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
           name: Examen-Civique-France-AAB
