@@ -1,5 +1,4 @@
 
-
 name: Build Examen Civique France
 
 on:
@@ -16,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -30,32 +29,43 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Extract project
+      - name: Extract Android project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP introuvable"
+          ZIP_FILE="Examen_Civique_France_Projet_Android.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERREUR : fichier ZIP introuvable"
+            ls -la
             exit 1
           fi
-          mkdir source
+
+          mkdir -p source
           unzip -q "$ZIP_FILE" -d source
+
           test -f source/Examen_Civique_France/package.json
 
-      - name: Install Android project
+      - name: Install project dependencies
         working-directory: source/Examen_Civique_France
         run: |
           npm install
+          npm install -D typescript
+
+      - name: Add Android platform
+        working-directory: source/Examen_Civique_France
+        run: |
           npx cap add android
           npx cap sync android
 
-      - name: Build AAB
+      - name: Build Android App Bundle
         working-directory: source/Examen_Civique_France/android
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease
 
-      - name: Upload AAB
+      - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Examen-Civique-France
+          name: Examen-Civique-France-AAB
           path: source/Examen_Civique_France/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7
