@@ -1,1 +1,61 @@
+YAML
 
+name: Build Examen Civique France
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extract project
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP introuvable"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP_FILE" -d source
+          test -f source/Examen_Civique_France/package.json
+
+      - name: Install Android project
+        working-directory: source/Examen_Civique_France
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Build AAB
+        working-directory: source/Examen_Civique_France/android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Examen-Civique-France
+          path: source/Examen_Civique_France/android/app/build/outputs/bundle/release/*.aab
